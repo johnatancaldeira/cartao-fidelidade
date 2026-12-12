@@ -1,0 +1,201 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f5fb;color:#14183a}
+header{background:#1b2fa8;color:#fff;text-align:center;padding:18px;border-radius:0 0 20px 20px}
+header b{font-size:24px;display:block}header span{color:#e8b866;letter-spacing:4px;font-size:12px}
+.w{max-width:520px;margin:0 auto;padding:14px}
+.t{display:flex;gap:8px;margin-bottom:12px}.t button{flex:1}
+button,input{font:inherit}button{padding:10px 14px;border-radius:10px;border:1px solid #d9dcee;background:#fff;cursor:pointer}
+button.pri,button.on{background:#1b2fa8;color:#fff}button.gold{background:#e8b866;font-weight:700}
+input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #d9dcee;margin-bottom:8px}
+.c{background:#fff;border:1px solid #d9dcee;border-radius:16px;padding:16px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px auto;max-width:320px}
+.d{aspect-ratio:1;border-radius:50%;border:2px solid #14183a;display:grid;place-items:center}.d.f{background:#e8b866;border-color:#e8b866}
+.big{font-size:32px;font-weight:800;color:#1b2fa8}.m{color:#5d6286;font-size:14px}.e{color:#c0392b;font-size:14px}
+.z{background:#e8b866;border-radius:12px;padding:12px;font-weight:700;margin-top:10px}
+.r{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #d9dcee;flex-wrap:wrap}.nm{flex:1 1 130px}.nm small{display:block;color:#5d6286}
+.pr{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+</style></head><body><header><b><?= CONFIG.nomeLoja ?></b><span>CARTÃO FIDELIDADE</span></header>
+<div class="w">
+  <div class="t">
+    <button id="tb-pub" class="on" onclick="aba('pub')">Consultar pontos</button>
+    <button id="tb-adm" onclick="aba('adm')">Administração</button>
+  </div>
+
+  <div id="pub">
+    <div class="c">
+      <input id="q" placeholder="Telefone com DDD ou nº do cartão" onkeydown="if(event.key==='Enter')buscar()">
+      <button class="pri" style="width:100%" onclick="buscar()">Consultar</button>
+      <div id="pub-e" class="e" style="margin-top:8px"></div>
+    </div>
+    <div id="res"></div>
+  </div>
+
+  <div id="adm" style="display:none">
+    <div id="adm-login" class="c">
+      <input id="sen" type="password" placeholder="Senha da loja" onkeydown="if(event.key==='Enter')entrar()">
+      <button class="pri" style="width:100%" onclick="entrar()">Entrar</button>
+      <div id="adm-e" class="e" style="margin-top:8px"></div>
+    </div>
+
+    <div id="adm-panel" style="display:none">
+      <div class="c">
+        <b>Novo cliente</b>
+        <input id="c-nome" placeholder="Nome" style="margin-top:8px">
+        <input id="c-tel" placeholder="Telefone com DDD">
+        <input id="c-card" placeholder="Nº do cartão (opcional)">
+        <button class="pri" style="width:100%" onclick="cadastrar()">Cadastrar</button>
+        <div id="cad-e" class="e" style="margin-top:8px"></div>
+      </div>
+
+      <div class="c">
+        <input id="filtro" placeholder="Filtrar por nome, telefone ou cartão..." oninput="desenhar()">
+        <div id="lista"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PREMIOS = <?!= JSON.stringify(CONFIG.premios) ?>;
+let S = '', LISTA = [];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, function(m) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+  });
+}
+
+function aba(x) {
+  $('pub').style.display = x === 'pub' ? '' : 'none';
+  $('adm').style.display = x === 'adm' ? '' : 'none';
+  $('tb-pub').className = x === 'pub' ? 'on' : '';
+  $('tb-adm').className = x === 'adm' ? 'on' : '';
+}
+
+function buscar() {
+  const v = $('q').value.trim();
+  $('pub-e').textContent = '';
+  $('res').innerHTML = '';
+  if (!v) { $('pub-e').textContent = 'Informe o telefone ou número do cartão.'; return; }
+  $('res').innerHTML = '<div class="c m">Consultando...</div>';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r) {
+        $('res').innerHTML = '';
+        $('pub-e').textContent = 'Cliente não encontrado.';
+        return;
+      }
+      const cheios = Math.min(r.pontos, 15);
+      let bolinhas = '';
+      for (let i = 0; i < 15; i++) {
+        bolinhas += '<div class="d' + (i < cheios ? ' f' : '') + '">' + (i < cheios ? '★' : (i + 1)) + '</div>';
+      }
+      const disp = PREMIOS.filter(function(p) { return r.pontos >= p.custo; });
+      const prox = PREMIOS.find(function(p) { return r.pontos < p.custo; });
+      let html = '<div class="c">'
+        + '<b>' + esc(r.nome) + '</b>'
+        + '<div class="big">' + r.pontos + ' pts</div>'
+        + '<div class="g">' + bolinhas + '</div>';
+      if (prox) {
+        html += '<div class="m">Faltam <b>' + (prox.c - r.pontos) + ' pts</b> para ' + esc(prox.n) + ' (' + prox.c + ' pts).</div>';
+      }
+      if (disp.length) {
+        html += '<div class="z">Prêmios disponíveis: ' + disp.map(function(p) { return esc(p.nome); }).join(' · ') + '</div>';
+      }
+      html += '</div>';
+      $('res').innerHTML = html;
+    })
+    .withFailureHandler(function(err) {
+      $('res').innerHTML = '';
+      $('pub-e').textContent = err.message || 'Erro ao consultar.';
+    })
+    .consultar(v);
+}
+
+function entrar() {
+  S = $('sen').value;
+  $('adm-e').textContent = '';
+  carregar(function() {
+    $('adm-login').style.display = 'none';
+    $('adm-panel').style.display = '';
+  }, function(err) {
+    $('adm-e').textContent = err.message || 'Senha incorreta.';
+  });
+}
+
+function carregar(ok, erro) {
+  google.script.run
+    .withSuccessHandler(function(d) {
+      LISTA = d || [];
+      desenhar();
+      if (ok) ok();
+    })
+    .withFailureHandler(function(err) {
+      if (erro) erro(err); else alert(err.message || 'Erro ao carregar.');
+    })
+    .admListar(S);
+}
+
+function desenhar() {
+  const f = ($('filtro').value || '').trim().toLowerCase();
+  const itens = LISTA.filter(function(c) {
+    return !f || c.nome.toLowerCase().indexOf(f) > -1 || c.tel.indexOf(f) > -1 || c.cartao.toLowerCase().indexOf(f) > -1;
+  });
+  if (!itens.length) {
+    $('lista').innerHTML = '<div class="m">Nenhum cliente encontrado.</div>';
+    return;
+  }
+  $('lista').innerHTML = itens.map(function(c) {
+    const btns = PREMIOS.map(function(p, idx) {
+      const dis = c.pontos < p.custo ? ' disabled style="opacity:.45;cursor:not-allowed"' : '';
+      return '<button class="gold"' + dis + ' data-tel="' + esc(c.tel) + '" onclick="trocar(this.dataset.tel,' + idx + ')">'
+        + esc(p.nome) + ' (' + p.custo + ')</button>';
+    }).join('');
+    return '<div class="r">'
+      + '<div class="nm"><b>' + esc(c.nome) + '</b>'
+      + '<small>' + esc(c.tel) + (c.cartao ? ' · Cartão ' + esc(c.cartao) : '') + '</small>'
+      + (c.trocas ? '<small>Trocas: ' + esc(c.trocas) + '</small>' : '')
+      + '</div>'
+      + '<div><b>' + c.pontos + ' pts</b> '
+      + '<button data-tel="' + esc(c.tel) + '" onclick="pts(this.dataset.tel,-1)">-1</button> '
+      + '<button class="pri" data-tel="' + esc(c.tel) + '" onclick="pts(this.dataset.tel,1)">+1</button></div>'
+      + '<div class="pr">' + btns + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function cadastrar() {
+  $('cad-e').textContent = '';
+  const nome = $('c-nome').value.trim();
+  const tel = $('c-tel').value.trim();
+  const card = $('c-card').value.trim();
+  google.script.run
+    .withSuccessHandler(function() {
+      $('c-nome').value = '';
+      $('c-tel').value = '';
+      $('c-card').value = '';
+      carregar();
+    })
+    .withFailureHandler(function(err) {
+      $('cad-e').textContent = err.message || 'Erro ao cadastrar.';
+    })
+    .admCadastrar(S, nome, tel, card);
+}
+
+function pts(tel, delta) {
+  google.script.run
+    .withSuccessHandler(function() { carregar(); })
+    .withFailureHandler(function(err) { alert(err.message || 'Erro ao atualizar pontos.'); })
+    .admPontos(S, tel, delta);
+}
+
+function trocar(tel, idx) {
+  const p = PREMIOS[idx];
+  if (!confirm('Confirmar troca por ' + p.nome + ' (' + p.custo + ' pts)?')) return;
+  google.script.run
+    .withSuccessHandler(function() { carregar(); })
+    .withFailureHandler(function(err) { alert(err.message || 'Erro ao registrar troca.'); })
+    .admTrocar(S, tel, idx);
+}
+</script></body></html>
