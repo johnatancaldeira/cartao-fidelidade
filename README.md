@@ -7,6 +7,14 @@ loja gerencia clientes, pontos e trocas de prêmio em uma área administrativa.
 > Versão de portfólio: nome da loja, prêmios e senha são configuráveis.
 > Nenhum dado real de cliente faz parte deste repositório.
 
+## Telas
+
+| Consulta do cliente | Área administrativa |
+| --- | --- |
+| ![Consulta de pontos](docs/consulta.png) | ![Área administrativa](docs/admin.png) |
+
+*Prints com dados fictícios.*
+
 ## O que ele faz
 
 **Consulta do cliente**
