@@ -1,8 +1,15 @@
-# Cartão Fidelidade — Google Apps Script
+# Cartão Fidelidade
 
-Sistema de fidelidade para uma loja de doces, feito para uso real no balcão:
-o cliente consulta seus pontos pelo telefone ou pelo código do cartão, e a
-loja gerencia clientes, pontos e trocas de prêmio em uma área administrativa.
+Em um programa de fidelidade de uma loja de doces, o cliente precisa saber
+quantos pontos tem e quanto falta para ganhar um prêmio. No balcão, a loja
+precisa registrar os pontos e acompanhar as trocas.
+
+O cliente consulta o saldo pelo telefone ou pelo código do cartão, sem depender
+do balcão para saber seu progresso. A loja cadastra clientes, ajusta os pontos
+e registra as trocas em uma área administrativa, com histórico de resgates.
+
+O projeto usa Google Apps Script para servir a aplicação web e Google Sheets
+para armazenar os dados.
 
 > Versão de portfólio: nome da loja, prêmios e senha são configuráveis.
 > Nenhum dado real de cliente faz parte deste repositório.
